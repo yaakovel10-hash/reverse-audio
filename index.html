@@ -3,62 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111418">
+<meta name="theme-color" content="#2fbf4f">
 <title>הקלטה הפוכה</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f7;--dim:#9aa3ad;--red:#e5484d;--green:#30a46c;--blue:#3e83f8}
+:root{--green:#2fbf4f;--red:#ec3b3b;--blue:#3d7ff0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-  display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));user-select:none}
-h1{font-size:24px;margin:4px 0 2px;text-align:center}
-#status{min-height:1.4em;text-align:center;color:var(--dim);margin-bottom:18px;font-variant-numeric:tabular-nums}
-main{flex:1;display:flex;flex-direction:column;gap:16px;max-width:460px;width:100%;margin:0 auto}
-button{flex:1;min-height:110px;border:0;border-radius:24px;background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:600;
-  display:flex;align-items:center;justify-content:center;gap:16px;cursor:pointer;transition:transform .12s,background .2s,opacity .2s}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.35}
-button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none}
-.ic svg{width:30px;height:30px;fill:#fff}
-#rec .ic{background:var(--red)} #play .ic{background:var(--green)} #rev .ic{background:var(--blue)}
-#rec.on{background:#3a1d20}
-#rec.on .ic{animation:pulse 1.2s ease-in-out infinite}
-button.playing{background:#1f2a36}
-@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(229,72,77,.25)}}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#fff;font:17px/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+main{height:100%;height:100dvh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;background:#fff}
+button{border:0;margin:0;padding:0;font:inherit;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  transition:box-shadow .15s,opacity .2s;touch-action:manipulation}
+button:active{box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.15)}
+button:focus-visible{outline:4px solid #000;outline-offset:-8px}
+button svg{width:min(34vw,150px);height:auto;fill:#fff}
+.lbl{font-size:18px;font-weight:600;opacity:.9}
+#play{background:var(--green);grid-column:2;grid-row:1;padding-top:env(safe-area-inset-top)}
+#rev{background:var(--red);grid-column:1;grid-row:1;padding-top:env(safe-area-inset-top)}
+#rec{background:var(--blue);grid-column:1 / 3;grid-row:2;padding-bottom:env(safe-area-inset-bottom)}
+#rec svg{width:min(30vw,130px)}
+button:disabled{opacity:.45}
+button.playing{box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.2)}
+#rec.on{background:#2559b8}
+#rec.on svg{animation:pulse 1.1s ease-in-out infinite}
+#status{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;min-height:1.3em}
+@keyframes pulse{50%{transform:scale(.9)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>הקלטה הפוכה</h1>
-<div id="status">לחץ על הקלטה כדי להתחיל</div>
 <main>
-  <button id="rec" type="button">
-    <span class="ic"><svg viewBox="0 0 24 24" id="recIcon"><circle cx="12" cy="12" r="8"/></svg></span>
-    <span id="recLabel">הקלטה</span>
+  <button id="play" type="button" disabled aria-label="השמעה רגילה">
+    <svg viewBox="0 0 24 24" id="playIcon"><path d="M6 3.5v17l14-8.5z"/></svg>
+    <span class="lbl">רגיל</span>
   </button>
-  <button id="play" type="button" disabled>
-    <span class="ic"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></span>
-    <span>השמעה רגילה</span>
+  <button id="rev" type="button" disabled aria-label="השמעה הפוכה">
+    <svg viewBox="0 0 24 24" id="revIcon"><path d="M12 4v16L1.5 12zM22.5 4v16L12 12z"/></svg>
+    <span class="lbl">הפוך</span>
   </button>
-  <button id="rev" type="button" disabled>
-    <span class="ic"><svg viewBox="0 0 24 24" id="revIcon"><path d="M16 5v14L5 12z"/></svg></span>
-    <span>השמעה הפוכה</span>
+  <button id="rec" type="button" aria-label="הקלטה">
+    <svg viewBox="0 0 24 24" id="recIcon"></svg>
+    <span id="status">לחץ להקלטה</span>
   </button>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
 const rec=$('rec'),play=$('play'),rev=$('rev'),status=$('status');
-const ICON_REC='<circle cx="12" cy="12" r="8"/>',ICON_STOP='<rect x="6" y="6" width="12" height="12" rx="2"/>';
-const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_BACK='<path d="M16 5v14L5 12z"/>';
+const ICON_MIC='<rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5 10.5h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h3v2H8v-2h3v-3.57a7 7 0 0 1-6-6.93z"/>';
+const ICON_STOP='<rect x="4" y="4" width="16" height="16" rx="3"/>';
+const ICON_PLAY='<path d="M6 3.5v17l14-8.5z"/>',ICON_BACK='<path d="M12 4v16L1.5 12zM22.5 4v16L12 12z"/>';
+$('recIcon').innerHTML=ICON_MIC;
 let ctx=null,recorder=null,stream=null,chunks=[],fwd=null,back=null,src=null,playingBtn=null,t0=0,timer=null;
 
 const say=t=>status.textContent=t;
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ready=()=>say('מוכן · '+fmt(fwd.duration));
 function audio(){
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended')ctx.resume();
@@ -73,23 +75,23 @@ function setReady(on){play.disabled=rev.disabled=!on}
 
 async function startRec(){
   stopPlay();
-  if(!navigator.mediaDevices||!window.MediaRecorder){say('הדפדפן הזה לא תומך בהקלטה');return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){say('הדפדפן לא תומך בהקלטה');return}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
-  catch(e){say('אין גישה למיקרופון. צריך לאשר הרשאה');return}
+  catch(e){say('צריך לאשר גישה למיקרופון');return}
   audio();
   chunks=[];
   recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   recorder.onstop=finish;
   recorder.start();
-  rec.classList.add('on');$('recIcon').innerHTML=ICON_STOP;$('recLabel').textContent='עצירה';
+  rec.classList.add('on');$('recIcon').innerHTML=ICON_STOP;
   setReady(false);
   t0=Date.now();say('מקליט 0:00');
   timer=setInterval(()=>say('מקליט '+fmt((Date.now()-t0)/1000)),250);
 }
 function stopRec(){
   clearInterval(timer);
-  rec.classList.remove('on');$('recIcon').innerHTML=ICON_REC;$('recLabel').textContent='הקלטה';
+  rec.classList.remove('on');$('recIcon').innerHTML=ICON_MIC;
   if(recorder&&recorder.state!=='inactive')recorder.stop();
   say('מעבד...');
 }
@@ -104,17 +106,16 @@ async function finish(){
       const a=fwd.getChannelData(c),b=back.getChannelData(c),n=a.length;
       for(let i=0;i<n;i++)b[i]=a[n-1-i];
     }
-    setReady(true);
-    say('הקלטה של '+fmt(fwd.duration)+' מוכנה');
-  }catch(e){fwd=back=null;setReady(false);say('לא הצלחתי לעבד את ההקלטה. נסה שוב')}
+    setReady(true);ready();
+  }catch(e){fwd=back=null;setReady(false);say('ההקלטה נכשלה, נסה שוב')}
 }
 function playBuf(btn,buf){
   const was=playingBtn;
   stopPlay();
-  if(was===btn||!buf)return;
+  if(was===btn||!buf){if(fwd)ready();return}
   const c=audio();
   src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);
-  src.onended=()=>{stopPlay();say('הקלטה של '+fmt(fwd.duration)+' מוכנה')};
+  src.onended=()=>{stopPlay();ready()};
   src.start();
   playingBtn=btn;btn.classList.add('playing');
   $(btn===play?'playIcon':'revIcon').innerHTML=ICON_STOP;
