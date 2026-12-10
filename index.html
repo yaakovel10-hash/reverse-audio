@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>הקלטה הפוכה</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f7;--dim:#9aa3ad;--red:#e5484d;--green:#30a46c;--blue:#3e83f8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));user-select:none}
+h1{font-size:24px;margin:4px 0 2px;text-align:center}
+#status{min-height:1.4em;text-align:center;color:var(--dim);margin-bottom:18px;font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;gap:16px;max-width:460px;width:100%;margin:0 auto}
+button{flex:1;min-height:110px;border:0;border-radius:24px;background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:16px;cursor:pointer;transition:transform .12s,background .2s,opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ic svg{width:30px;height:30px;fill:#fff}
+#rec .ic{background:var(--red)} #play .ic{background:var(--green)} #rev .ic{background:var(--blue)}
+#rec.on{background:#3a1d20}
+#rec.on .ic{animation:pulse 1.2s ease-in-out infinite}
+button.playing{background:#1f2a36}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(229,72,77,.25)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>הקלטה הפוכה</h1>
+<div id="status">לחץ על הקלטה כדי להתחיל</div>
+<main>
+  <button id="rec" type="button">
+    <span class="ic"><svg viewBox="0 0 24 24" id="recIcon"><circle cx="12" cy="12" r="8"/></svg></span>
+    <span id="recLabel">הקלטה</span>
+  </button>
+  <button id="play" type="button" disabled>
+    <span class="ic"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></span>
+    <span>השמעה רגילה</span>
+  </button>
+  <button id="rev" type="button" disabled>
+    <span class="ic"><svg viewBox="0 0 24 24" id="revIcon"><path d="M16 5v14L5 12z"/></svg></span>
+    <span>השמעה הפוכה</span>
+  </button>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rec=$('rec'),play=$('play'),rev=$('rev'),status=$('status');
+const ICON_REC='<circle cx="12" cy="12" r="8"/>',ICON_STOP='<rect x="6" y="6" width="12" height="12" rx="2"/>';
+const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_BACK='<path d="M16 5v14L5 12z"/>';
+let ctx=null,recorder=null,stream=null,chunks=[],fwd=null,back=null,src=null,playingBtn=null,t0=0,timer=null;
+
+const say=t=>status.textContent=t;
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function audio(){
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==='suspended')ctx.resume();
+  return ctx;
+}
+function stopPlay(){
+  if(src){src.onended=null;try{src.stop()}catch(e){}src=null}
+  if(playingBtn){playingBtn.classList.remove('playing');
+    $(playingBtn===play?'playIcon':'revIcon').innerHTML=playingBtn===play?ICON_PLAY:ICON_BACK;playingBtn=null}
+}
+function setReady(on){play.disabled=rev.disabled=!on}
+
+async function startRec(){
+  stopPlay();
+  if(!navigator.mediaDevices||!window.MediaRecorder){say('הדפדפן הזה לא תומך בהקלטה');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+  catch(e){say('אין גישה למיקרופון. צריך לאשר הרשאה');return}
+  audio();
+  chunks=[];
+  recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  recorder.onstop=finish;
+  recorder.start();
+  rec.classList.add('on');$('recIcon').innerHTML=ICON_STOP;$('recLabel').textContent='עצירה';
+  setReady(false);
+  t0=Date.now();say('מקליט 0:00');
+  timer=setInterval(()=>say('מקליט '+fmt((Date.now()-t0)/1000)),250);
+}
+function stopRec(){
+  clearInterval(timer);
+  rec.classList.remove('on');$('recIcon').innerHTML=ICON_REC;$('recLabel').textContent='הקלטה';
+  if(recorder&&recorder.state!=='inactive')recorder.stop();
+  say('מעבד...');
+}
+async function finish(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  try{
+    const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+    const data=await blob.arrayBuffer();
+    fwd=await new Promise((ok,bad)=>{const p=audio().decodeAudioData(data,ok,bad);if(p&&p.catch)p.catch(bad)});
+    back=audio().createBuffer(fwd.numberOfChannels,fwd.length,fwd.sampleRate);
+    for(let c=0;c<fwd.numberOfChannels;c++){
+      const a=fwd.getChannelData(c),b=back.getChannelData(c),n=a.length;
+      for(let i=0;i<n;i++)b[i]=a[n-1-i];
+    }
+    setReady(true);
+    say('הקלטה של '+fmt(fwd.duration)+' מוכנה');
+  }catch(e){fwd=back=null;setReady(false);say('לא הצלחתי לעבד את ההקלטה. נסה שוב')}
+}
+function playBuf(btn,buf){
+  const was=playingBtn;
+  stopPlay();
+  if(was===btn||!buf)return;
+  const c=audio();
+  src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);
+  src.onended=()=>{stopPlay();say('הקלטה של '+fmt(fwd.duration)+' מוכנה')};
+  src.start();
+  playingBtn=btn;btn.classList.add('playing');
+  $(btn===play?'playIcon':'revIcon').innerHTML=ICON_STOP;
+  say(btn===play?'משמיע רגיל':'משמיע הפוך');
+}
+rec.addEventListener('click',()=>{recorder&&recorder.state==='recording'?stopRec():startRec()});
+play.addEventListener('click',()=>playBuf(play,fwd));
+rev.addEventListener('click',()=>playBuf(rev,back));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
